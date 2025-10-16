@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>D&D JOYAS EXCLUSIVAS</title>
+  <meta name="description" content="Tienda D&D Joyas Exclusivas - Demo educativa con carrito, filtro y PayPal sandbox" />
+  <style>
+    :root{
+      /* Paleta D&D: Verde Esmeralda, Blanco Diamante, Dorado Suave, Negro Profundo */
+      --emerald: #0f9d78;        /* acento principal */
+      --diamond: #ffffff;       /* fondo claro/contraste */
+      --gold:    #d6b76a;       /* acento secundario */
+      --deep:    #0b0b0d;       /* fondo oscuro */
+      --muted:   #bfc6c3;
+      --card:    #0f1412;
+      --border:  rgba(255,255,255,0.06);
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;padding:24px;font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+      background: linear-gradient(180deg,var(--deep) 0%, #081212 100%);
+      color:var(--diamond); -webkit-font-smoothing:antialiased;
+    }
+
+    header{display:flex;align-items:center;gap:20px;margin-bottom:20px}
+    .logo{display:flex;flex-direction:column}
+    h1{margin:0;font-size:1.6rem;color:var(--emerald);letter-spacing:0.6px}
+    p.slogan{margin:2px 0 0;color:var(--muted)}
+
+    .layout{display:grid;grid-template-columns:1fr 360px;gap:20px}
+    @media(max-width:980px){.layout{grid-template-columns:1fr} .carrito{order:2}}
+
+    /* filtros */
+    .filtros{display:flex;gap:10px;align-items:center}
+    label{font-size:0.95rem;color:var(--muted)}
+    select{background:transparent;border:1px solid var(--border);color:var(--diamond);padding:8px 10px;border-radius:8px}
+
+    /* grid productos */
+    #productos{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+    .producto{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.12));border:1px solid var(--border);padding:12px;border-radius:12px;display:flex;flex-direction:column;min-height:380px}
+    .producto img{width:100%;height:240px;object-fit:cover;border-radius:8px;background:#0b0e10}
+    .producto h3{margin:10px 0 6px;font-size:1.05rem}
+    .producto p.precio{margin:0 0 10px;font-weight:600}
+    .btn-add{margin-top:auto;background:linear-gradient(90deg,var(--emerald),#0bb98a);border:none;color:var(--diamond);padding:10px 12px;border-radius:10px;cursor:pointer}
+
+    /* carrito */
+    .carrito{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.08));border:1px solid var(--border);padding:16px;border-radius:12px}
+    .carrito h2{margin:0 0 6px;color:var(--gold)}
+    #lista-carrito{list-style:none;padding:0;margin:12px 0 0;max-height:360px;overflow:auto}
+    #lista-carrito li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px;border-radius:8px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.03)}
+    .qty{display:flex;align-items:center;gap:8px}
+    .qty button{background:transparent;border:1px solid var(--border);padding:6px 8px;border-radius:6px;color:var(--diamond);cursor:pointer}
+    .remove{background:var(--gold);border:none;padding:6px 8px;border-radius:6px;color:var(--deep);cursor:pointer}
+
+    .totales{margin-top:12px;border-top:1px dashed rgba(255,255,255,0.03);padding-top:12px}
+    .totales p{margin:6px 0;color:var(--muted)}
+    .totales .total{font-size:1.15rem;color:var(--diamond);font-weight:700}
+
+    .acciones{display:flex;gap:8px;margin-top:12px}
+    .vaciar{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:10px;border-radius:8px;color:var(--muted);cursor:pointer}
+    .finalizar{background:var(--gold);border:none;color:var(--deep);padding:10px;border-radius:8px;cursor:pointer}
+
+    .pago{margin-top:12px}
+    .hint{margin-top:10px;font-size:0.9rem;color:var(--muted);background:rgba(255,255,255,0.02);padding:10px;border-radius:8px}
+
+    footer{margin-top:26px;color:var(--muted);font-size:0.9rem}
+
+    code{background:rgba(0,0,0,0.25);padding:2px 6px;border-radius:4px}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">
+      <h1>D&D JOYAS EXCLUSIVAS</h1>
+      <p class="slogan">Piezas únicas inspiradas en la esmeralda</p>
+    </div>
+
+    <div style="margin-left:auto" class="filtros" aria-hidden>
+      <label for="categoria">Filtrar:</label>
+      <select id="categoria">
+        <option value="todos">Todos</option>
+      </select>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section>
+      <div id="productos" aria-live="polite" aria-busy="false"></div>
+      <div id="hints" class="hint" style="display:none;margin-top:12px"></div>
+    </section>
+
+    <aside class="carrito" aria-label="Carrito de compras">
+      <h2>🛒 Carrito</h2>
+      <p>Productos en carrito: <strong><span id="cantidad-carrito">0</span></strong></p>
+      <ul id="lista-carrito"></ul>
+
+      <div class="totales">
+        <p>Subtotal: <strong id="subtotal-text">$0,00</strong></p>
+        <p>Descuento: <strong id="descuento-text">$0,00</strong></p>
+        <p>Impuestos: <strong id="impuestos-text">$0,00</strong></p>
+        <p class="total">Total: <strong id="total-text">$0,00</strong></p>
+      </div>
+
+      <div class="acciones">
+        <button id="btn-vaciar" class="vaciar" type="button">🧼 Vaciar</button>
+        <button id="btn-finalizar" class="finalizar" type="button">✅ Finalizar</button>
+      </div>
+
+      <div class="pago">
+        <h3>Método de pago (Sandbox)</h3>
+        <div id="paypal-button-container" style="margin-top:10px; display:none"></div>
+        <p class="hint">⚠️ Reemplaza <code>client-id=sb</code> en la carga del SDK por tu Client ID de sandbox para pruebas reales.</p>
+      </div>
+    </aside>
+  </main>
+
+  <footer>
+    <small>Diseñado para D&amp;D Joyas — prueba local: abre el archivo en el navegador. Para publicar: GitHub Pages.</small>
+  </footer>
+
+  <!-- PayPal SDK: cambiar client-id cuando pases a pruebas propias. Moneda va definida en JS. -->
+  <script src="https://www.paypal.com/sdk/js?client-id=sb&currency=COP&components=buttons,funding-eligibility"></script>
+
+  <script>
+    // ====== CONFIG ======
+    const MONEDA = 'COP';
+    const LOCALE = 'es-CO';
+    const TAX_RATE = 0.19;    // IVA ejemplo. Pon 0 si no aplica.
+    const DESCUENTO = 0.00;  // Descuento fijo (cupón)
+
+    // ====== PRODUCTS (usé tus productos originales, añadí categoría 'Esmeralda') ======
+    const productos = [
+      { id: 1, nombre: "Anillo esmeralda", precio: 666000, categoria: "Esmeralda", img: "https://ikarojoyeria.com/cdn/shop/collections/anillo-en-mano-ikaro-joyeria_26c43cb9-4a5a-40a0-a662-ab91774c93f8.jpg?v=1670967397" },
+      { id: 2, nombre: "Aretes esmeralda", precio: 750000, categoria: "Esmeralda", img: "https://i.pinimg.com/736x/79/24/2f/79242f8b2823e015982ab9b735c845f5.jpg" },
+      { id: 3, nombre: "Manilla esmeralda", precio: 800000, categoria: "Esmeralda", img: "https://i.pinimg.com/736x/c2/c8/4d/c2c84d85448b974ce89031e728910310.jpg" },
+      { id: 4, nombre: "Collar esmeralda", precio: 900000, categoria: "Esmeralda", img: "https://i.pinimg.com/1200x/fc/1a/5c/fc1a5cdd5c5acd523cbfdbaa5f690407.jpg" },
+      { id: 5, nombre: "Set esmeralda", precio: 1500000, categoria: "Esmeralda", img: "https://i.pinimg.com/1200x/9d/2e/14/9d2e14c432ca87598ba1629f72c55c3b.jpg" }
+    ];
+
+    // ====== ESTADO + SELECTORES ======
+    let carrito = new Map();
+
+    const el = {
+      contProds: document.getElementById('productos'),
+      lista: document.getElementById('lista-carrito'),
+      subtotal: document.getElementById('subtotal-text'),
+      impuestos: document.getElementById('impuestos-text'),
+      descuento: document.getElementById('descuento-text'),
+      total: document.getElementById('total-text'),
+      cantidad: document.getElementById('cantidad-carrito'),
+      select: document.getElementById('categoria'),
+      btnVaciar: document.getElementById('btn-vaciar'),
+      btnFinal: document.getElementById('btn-finalizar'),
+      paypal: document.getElementById('paypal-button-container'),
+      hints: document.getElementById('hints')
+    };
+
+    const money = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: MONEDA });
+
+    // ====== RENDER PRODUCTOS ======
+    function renderProductos(lista){
+      el.contProds.setAttribute('aria-busy','true');
+      el.contProds.innerHTML = '';
+
+      if(!Array.isArray(lista) || lista.length === 0){
+        el.hints.style.display = 'block';
+        el.hints.innerHTML = 'No hay productos. Edita el array <code>productos</code> en el script para añadir items.';
+        el.contProds.setAttribute('aria-busy','false');
+        return;
+      } else { el.hints.style.display = 'none'; }
+
+      lista.forEach(p=>{
+        const card = document.createElement('article');
+        card.className = 'producto';
+        card.innerHTML = `\
+          <img src="${p.img}" alt="${p.nombre}">\
+          <h3>${p.nombre}</h3>\
+          <p class=\"precio\">${money.format(Number(p.precio)||0)}</p>\
+          <button class=\"btn-add\" data-add=\"${p.id}\">Agregar al carrito</button>\
+        `;
+
+        const img = card.querySelector('img');
+        img.addEventListener('error', ()=>{ img.src = 'https://via.placeholder.com/400x600?text=Imagen+no+disponible'; img.alt = p.nombre + ' (imagen no disponible)'; });
+
+        el.contProds.appendChild(card);
+      });
+
+      el.contProds.setAttribute('aria-busy','false');
+    }
+
+    // ====== FILTRO ======
+    function popularCategorias(){
+      const cats = Array.from(new Set(productos.map(p=>p.categoria))).sort();
+      cats.forEach(c=>{
+        const opt = document.createElement('option'); opt.value = c; opt.textContent = c; el.select.appendChild(opt);
+      });
+    }
+
+    function filtrar(){
+      const val = el.select.value;
+      const data = val === 'todos' ? productos : productos.filter(p=>String(p.categoria) === val);
+      renderProductos(data);
+      localStorage.setItem('filtro_categoria', val);
+    }
+
+    function cargarFiltro(){ const f = localStorage.getItem('filtro_categoria'); if(f) el.select.value = f; }
+
+    // ====== CARRITO + TOTALES ======
+    function persist(){ localStorage.setItem('carrito', JSON.stringify(Array.from(carrito.entries()))); }
+    function load(){ const raw = localStorage.getItem('carrito'); if(raw) carrito = new Map(JSON.parse(raw)); }
+
+    function totales(){
+      const subtotal = [...carrito.values()].reduce((a,i)=> a + Number(i.precio||0)*Number(i.cantidad||0), 0);
+      const desc = Math.min(DESCUENTO, subtotal);
+      const base = subtotal - desc;
+      const impuestos = +(base * TAX_RATE).toFixed(2);
+      const total = +(base + impuestos).toFixed(2);
+      const cantidad = [...carrito.values()].reduce((a,i)=> a + Number(i.cantidad||0), 0);
+      return { subtotal, descuento: desc, impuestos, total, cantidad };
+    }
+
+    function pintarCarrito(){
+      el.lista.innerHTML = '';
+      carrito.forEach(it=>{
+        const li = document.createElement('li');
+        li.innerHTML = `\
+          <span>${it.nombre} — ${money.format(it.precio)} x ${it.cantidad}</span>\
+          <div class=\"qty\">\
+            <button aria-label=\"Disminuir\" data-dec=\"${it.id}\">−</button>\
+            <span>${it.cantidad}</span>\
+            <button aria-label=\"Aumentar\" data-inc=\"${it.id}\">+</button>\
+            <button class=\"remove\" aria-label=\"Eliminar\" data-del=\"${it.id}\">❌</button>\
+          </div>`;
+        el.lista.appendChild(li);
+      });
+
+      const {subtotal,descuento,impuestos,total,cantidad} = totales();
+      el.subtotal.textContent = money.format(subtotal);
+      el.descuento.textContent = money.format(descuento);
+      el.impuestos.textContent = money.format(impuestos);
+      el.total.textContent = money.format(total);
+      el.cantidad.textContent = cantidad;
+
+      el.paypal.style.display = total > 0 ? 'block' : 'none';
+      renderPayPal(total);
+    }
+
+    function add(id){
+      const p = productos.find(x=> x.id === id);
+      if(!p) return alert('Producto no encontrado. Revisa el array productos.');
+      const it = carrito.get(id);
+      if(it) it.cantidad++; else carrito.set(id, {...p, cantidad:1});
+      persist(); pintarCarrito();
+    }
+    function dec(id){ const it = carrito.get(id); if(!it) return; it.cantidad--; if(it.cantidad<=0) carrito.delete(id); persist(); pintarCarrito(); }
+    function del(id){ carrito.delete(id); persist(); pintarCarrito(); }
+
+    // ====== PAYPAL ======
+    let paypalRenderedTotal = null;
+    function renderPayPal(total){
+      if(!window.paypal) return;
+      if(total <= 0){ paypalRenderedTotal=null; el.paypal.innerHTML=''; return; }
+      if(paypalRenderedTotal === total && el.paypal.childElementCount > 0) return; // evita re-render innecesario
+
+      paypalRenderedTotal = total;
+      el.paypal.innerHTML = '';
+      paypal.Buttons({
+        style:{layout:'vertical'},
+        createOrder:(data,actions)=>actions.order.create({ purchase_units:[{ amount:{ value: total.toFixed(2), currency_code: MONEDA } }] }),
+        onApprove:(data,actions)=>actions.order.capture().then(d=>{
+          alert(`¡Gracias! Pago aprobado. ID: ${d.id || ''}`);
+          carrito.clear(); persist(); pintarCarrito();
+        }),
+        onError:(err)=>{ console.error(err); alert('Error en el pago. Reintenta.'); }
+      }).render('#paypal-button-container');
+    }
+
+    // ====== EVENTOS ======
+    document.addEventListener('click', e=>{
+      const addBtn = e.target.closest('[data-add]'); if(addBtn) add(+addBtn.dataset.add);
+      const incBtn = e.target.closest('[data-inc]'); if(incBtn) add(+incBtn.dataset.inc);
+      const decBtn = e.target.closest('[data-dec]'); if(decBtn) dec(+decBtn.dataset.dec);
+      const delBtn = e.target.closest('[data-del]'); if(delBtn) del(+delBtn.dataset.del);
+    });
+
+    el.select.addEventListener('change', filtrar);
+    el.btnVaciar.addEventListener('click', ()=>{ if(confirm('¿Vaciar carrito?')){ carrito.clear(); persist(); pintarCarrito(); } });
+    el.btnFinal.addEventListener('click', ()=>{ if(carrito.size===0) return alert('Carrito vacío.'); alert('Pedido simulado: Gracias por tu compra.'); carrito.clear(); persist(); pintarCarrito(); });
+
+    // ====== INIT ======
+    (function init(){
+      // popular select
+      popularCategorias();
+      cargarFiltro();
+      renderProductos(productos);
+      load();
+      pintarCarrito();
+      // foco para accesibilidad
+      document.querySelector('main')?.focus?.();
+    })();
+
+  </script>
+</body>
+</html>
